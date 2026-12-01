@@ -16,7 +16,7 @@
   },
   "overrides": {
     "prosemirror-view": "^1.42.3",
-    "minimatch": "^11.0.5",
-    "glob": "^14.0.4"
+    "minimatch": "^11.0.10",
+    "glob": "^14.0.7"
   }
 }
