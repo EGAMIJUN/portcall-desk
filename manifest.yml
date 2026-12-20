@@ -67,41 +67,19 @@ modules:
           type: string
           required: false
           description: Principal (owner, operator or charterer) the agency works for
-        callSign:
-          title: Call sign
-          type: string
-          required: false
-          description: Radio call sign of the vessel
-        flag:
-          title: Flag
-          type: string
-          required: false
-          description: Flag state of the vessel
-        grossTonnage:
-          title: Gross tonnage
-          type: string
-          required: false
-          description: Gross tonnage of the vessel
-        loa:
-          title: LOA
-          type: string
-          required: false
-          description: Length overall of the vessel in metres
-        lastPort:
-          title: Last port
-          type: string
-          required: false
-          description: Previous port of call
-        nextPort:
-          title: Next port
-          type: string
-          required: false
-          description: Next port of call
         cargo:
           title: Cargo
           type: string
           required: false
           description: Cargo to load or discharge, for example type and quantity
+        particulars:
+          title: Other particulars
+          type: string
+          required: false
+          description: "Other vessel and voyage details the notice gives, as Label: value pairs
+            separated by semicolons. Labels: Call sign, Flag, Gross tonnage, LOA (metres),
+            Last port, Next port. Example: Call sign: 3FXY9; Flag: Panama; Gross tonnage: 32000;
+            LOA: 190; Last port: Busan; Next port: Singapore. Leave out any the notice does not give."
         replyLanguage:
           title: Reply language
           type: string

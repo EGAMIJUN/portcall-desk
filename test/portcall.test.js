@@ -65,3 +65,19 @@ test('only the ETD can be changed', async () => {
   assert.equal(upd.etd, '2026-12-06 09:00');
   await assert.rejects(() => updateEta({ epicKey: 'PORT-1' }), /Give a new ETA/);
 });
+
+test('particulars text is split into the vessel details', async () => {
+  const res = await createPortCall({
+    vesselName: 'MV PARTICULARS', eta: '2027-01-05 09:00', flag: 'Liberia',
+    particulars: 'Call sign: 3FXY9; Flag: Panama; Gross tonnage: 32000\nLOA (metres): 190; Last port: Busan; Next port: Singapore; Nonsense: x',
+  });
+  const epic = db.issues.find((i) => i.key === res.portCall);
+  const text = epic.fields.description.text;
+  assert.match(text, /Call sign: 3FXY9/);
+  assert.match(text, /Flag: Liberia/); // an explicit field wins over the text
+  assert.match(text, /Gross tonnage: 32000/);
+  assert.match(text, /LOA: 190/);
+  assert.match(text, /Last port: Busan/);
+  assert.match(text, /Next port: Singapore/);
+  assert.doesNotMatch(text, /Nonsense/);
+});
