@@ -100,6 +100,8 @@ async function createChildren(list) {
   return out;
 }
 
+const RECENT_MS = 10 * 60 * 1000;
+
 export async function createPortCall(input) {
   const { vesselName, eta, etd, berth, imo, projectKey } = input;
   const details = pickDetails(input);
@@ -115,9 +117,22 @@ export async function createPortCall(input) {
 
   // Guard against double submits (e.g. the approval card confirmed twice): same vessel + same ETA = same port call.
   const wanted = epicSummary(vessel, etaDate);
-  const existing = (await jira.search(`labels = portcall AND summary ~ "\\"${vessel.replace(/["\\]/g, '')}\\""`, ['summary', 'labels']))
+  const existing = (await jira.search(`labels = portcall AND summary ~ "\\"${vessel.replace(/["\\]/g, '')}\\""`, ['summary', 'labels', 'created']))
     .find((i) => i.fields.summary === wanted && !i.fields.labels.some((l) => l.startsWith('pc-')));
   if (existing) {
+    // Rovo can run the same confirmed action twice. If the matching port call was made in the last
+    // few minutes, this is that same request: report it as created instead of as a conflict.
+    const age = Date.now() - Date.parse(existing.fields.created || '');
+    if (age >= 0 && age < RECENT_MS) {
+      const children = await jira.search(`parent = ${existing.key} ORDER BY created ASC`, ['summary', 'duedate']);
+      return {
+        portCall: existing.key, project: existing.key.split('-')[0], vessel,
+        eta: fmtDateTime(etaDate), etd: fmtDateTime(etdDate),
+        tasksCreated: children.length, tasksFailed: 0, failed: [],
+        tasks: children.map((c) => ({ key: c.key, task: c.fields.summary, due: c.fields.duedate || null })),
+        note: 'This port call was created moments ago by the same request; it was not duplicated.',
+      };
+    }
     throw new Error(`${existing.key} already exists for ${vessel} with ETA ${fmtDateTime(etaDate)} JST. Nothing was created. Use the ETA update to change it.`);
   }
 

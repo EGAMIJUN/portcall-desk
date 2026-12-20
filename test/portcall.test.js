@@ -36,6 +36,14 @@ test('create, status, list and ETA update against a fake Jira', async () => {
 
 test('the same vessel and ETA is not created twice', async () => {
   const before = db.issues.length;
+  // Right after creation (Rovo running the same action twice) the existing call comes back as the result.
+  const again = await createPortCall({ vesselName: 'MV TEST', eta: '2026-12-03 09:00' });
+  assert.equal(again.portCall, 'PORT-1');
+  assert.equal(again.tasksCreated, TEMPLATE.length);
+  assert.match(again.note, /not duplicated/);
+  assert.equal(db.issues.length, before);
+  // Later on, the same vessel and ETA is a conflict.
+  db.issues.find((i) => i.key === 'PORT-1').fields.created = new Date(Date.now() - 3600e3).toISOString();
   await assert.rejects(() => createPortCall({ vesselName: 'MV TEST', eta: '2026-12-03 09:00' }), /already exists/);
   assert.equal(db.issues.length, before);
   // A different ETA is a different port call.
