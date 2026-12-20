@@ -40,8 +40,29 @@ export const DETAIL_FIELDS = [
   ['cargo', 'Cargo'],
 ];
 
-function pickDetails(input) {
+// The Rovo action takes the less common particulars as one text input ("Call sign: ABCD; Flag: Panama; ...")
+// because a Forge action may declare at most 10 inputs. The Jira page sends the separate keys instead.
+function parseParticulars(text) {
   const out = {};
+  if (typeof text !== 'string') return out;
+  const norm = (s) => s.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z]/g, '');
+  const byName = new Map();
+  for (const [key, label] of DETAIL_FIELDS) {
+    byName.set(norm(key), key);
+    byName.set(norm(label), key);
+  }
+  for (const part of text.split(/[;\n]+/)) {
+    const i = part.indexOf(':');
+    if (i < 0) continue;
+    const key = byName.get(norm(part.slice(0, i)));
+    const value = part.slice(i + 1).trim();
+    if (key && value) out[key] = value;
+  }
+  return out;
+}
+
+function pickDetails(input) {
+  const out = parseParticulars(input.particulars);
   for (const [key] of DETAIL_FIELDS) {
     const v = input[key];
     if (v !== undefined && v !== null && String(v).trim() !== '') out[key] = String(v).trim();
