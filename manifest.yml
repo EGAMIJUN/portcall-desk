@@ -172,3 +172,10 @@ app:
   runtime:
     name: nodejs22.x
   id: ari:cloud:ecosystem::app/7b898428-a9f6-4083-89b9-ef4709a9d488
+  rovo:
+    tag: portcall
+    description: Manage vessel port calls and husbanding checklists in Jira, and track ETA changes
+    keywords:
+      - port-call
+      - husbanding
+      - vessel-eta
