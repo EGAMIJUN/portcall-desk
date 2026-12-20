@@ -13,9 +13,9 @@ modules:
         checklist in Jira and keeps it current when the ETA changes.
       prompt: resource:agent-resource;prompts/agent-prompt.txt
       conversationStarters:
-        - Create a port call for MV EXAMPLE, ETA 2026-12-01 09:00
+        - Create a port call for MV EXAMPLE, ETA 2027-02-15 09:00
         - Which port calls need attention today?
-        - The ETA of MV EXAMPLE moved to 2026-12-02 14:00
+        - The ETA of MV EXAMPLE moved to 2027-02-16 14:00
       actions:
         - create-port-call
         - update-eta
