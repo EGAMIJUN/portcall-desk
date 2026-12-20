@@ -11,7 +11,7 @@ A ship's agent gets an arrival notice: vessel, ETA, ETD, berth. Today the checkl
 - The task template and its offsets live in `src/schedule.js`. They are defaults for a Japanese port call, not legal advice.
 
 ## Demo video
-[demo/portcall-desk-demo-v2.mp4](demo/portcall-desk-demo-v2.mp4) (2:37): the Jira page, the Rovo agent creating and re-planning a port call, and the same tools called through the Forge MCP server from an external MCP client.
+[Watch on YouTube](https://youtu.be/96PWAPjYMHg) (2:37; also in the repository as [demo/portcall-desk-demo-v2.mp4](demo/portcall-desk-demo-v2.mp4)): the Jira page, the Rovo agent creating and re-planning a port call, and the same tools called through the Forge MCP server from an external MCP client.
 
 ## Testing instructions for judges
 1. Install PortCall Desk with the installation link from the Devpost submission, on a Jira Cloud site where Rovo is enabled.
