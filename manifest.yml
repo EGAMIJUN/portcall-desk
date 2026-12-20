@@ -61,6 +61,13 @@ modules:
           required: false
           description: Key of the Jira project to use. If omitted, a project with port in
             its name or the first project is used.
+        replyLanguage:
+          title: Reply language
+          type: string
+          required: false
+          description: Language of the user's latest message as an ISO code, for example
+            en or ja. Detect it from the words the user typed, not from the account locale.
+            Always fill this in.
     - key: update-eta
       name: Update ETA
       function: update-eta-fn
@@ -88,6 +95,13 @@ modules:
           type: string
           required: false
           description: New ETD in Japan time. If omitted the length of stay stays the same.
+        replyLanguage:
+          title: Reply language
+          type: string
+          required: false
+          description: Language of the user's latest message as an ISO code, for example
+            en or ja. Detect it from the words the user typed, not from the account locale.
+            Always fill this in.
     - key: get-port-call-status
       name: Get port call status
       function: status-fn
@@ -105,12 +119,27 @@ modules:
           type: string
           required: false
           description: Vessel name, used when the key is not known
+        replyLanguage:
+          title: Reply language
+          type: string
+          required: false
+          description: Language of the user's latest message as an ISO code, for example
+            en or ja. Detect it from the words the user typed, not from the account locale.
+            Always fill this in.
     - key: list-port-calls
       name: List port calls
       function: list-fn
       actionVerb: GET
       description: List all port calls with ETA, progress, overdue tasks and tasks due
         within 24 hours.
+      inputs:
+        replyLanguage:
+          title: Reply language
+          type: string
+          required: false
+          description: Language of the user's latest message as an ISO code, for example
+            en or ja. Detect it from the words the user typed, not from the account locale.
+            Always fill this in.
   rovo:mcp:
     - key: portcall-mcp
       name: PortCall Desk MCP
