@@ -16,12 +16,12 @@ A ship's agent gets an arrival notice: vessel, ETA, ETD, berth. Today the checkl
 ## Testing instructions for judges
 1. Install PortCall Desk with the installation link from the Devpost submission, on a Jira Cloud site where Rovo is enabled.
 2. Use a Jira project that has Epic and Task issue types. A project with "port", "vessel" or "ship" in its name is picked automatically; otherwise give the project key.
-3. Jira page: open **Apps > PortCall Desk**, enter a vessel name and ETA, and press **Create**. One Epic and the husbanding tasks with due dates are created.
+3. Jira page: open **Apps > PortCall Desk**, enter a vessel name and ETA, and press **Create port call**. One Epic and the husbanding tasks with due dates are created.
 4. Rovo: open **Ask Rovo**, choose **Husbanding Coordinator** and try:
-   - `Create a port call for MV EXAMPLE, ETA 2026-12-01 09:00`
-   - `The ETA of MV EXAMPLE moved to 2026-12-02 14:00`
+   - `Create a port call for MV EXAMPLE, ETA 2027-02-15 09:00`
+   - `The ETA of MV EXAMPLE moved to 2027-02-16 14:00`
    - `Which port calls need attention today?`
-5. MCP (optional): add the app's Forge MCP endpoint as a custom connector in an MCP client and call the same four tools.
+5. MCP (optional): in Atlassian Administration open the site's **Connected apps > portcall-desk** and choose **Enable tools** under "Expose tools to MCP-compatible apps". Then add the app's Forge MCP endpoint (`https://mcp.atlassian.com/forge/7b898428-a9f6-4083-89b9-ef4709a9d488`) as a custom connector in an MCP client and call the same four tools.
 
 ## Develop
     npm install

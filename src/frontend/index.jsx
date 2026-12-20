@@ -78,11 +78,11 @@ const App = () => {
           <Inline space="space.200">
             <Stack space="space.050">
               <Label labelFor="eta">ETA (Japan time)</Label>
-              <Textfield id="eta" value={form.eta} onChange={set('eta')} placeholder="2026-12-01 09:00" />
+              <Textfield id="eta" value={form.eta} onChange={set('eta')} placeholder="2027-02-15 09:00" />
             </Stack>
             <Stack space="space.050">
               <Label labelFor="etd">ETD (optional, default ETA + 48h)</Label>
-              <Textfield id="etd" value={form.etd} onChange={set('etd')} placeholder="2026-12-03 09:00" />
+              <Textfield id="etd" value={form.etd} onChange={set('etd')} placeholder="2027-02-17 09:00" />
             </Stack>
           </Inline>
           <Inline space="space.200">
