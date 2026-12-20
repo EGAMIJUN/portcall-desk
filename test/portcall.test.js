@@ -4,7 +4,7 @@ import { createPortCall, updateEta, getStatus, listPortCalls, db } from '../buil
 import { TEMPLATE } from '../src/schedule.js';
 
 test('create, status, list and ETA update against a fake Jira', async () => {
-  const res = await createPortCall({ vesselName: 'MV TEST', eta: '2026-12-01 09:00', berth: 'Tagonoura' });
+  const res = await createPortCall({ vesselName: 'MV TEST', eta: '2026-12-01 09:00', berth: 'Berth 5', principal: 'ACME Lines', cargo: 'Containers 300 TEU' });
   assert.equal(res.tasksCreated, TEMPLATE.length);
   assert.equal(res.tasksFailed, 0);
   assert.equal(res.portCall, 'PORT-1');
@@ -28,7 +28,9 @@ test('create, status, list and ETA update against a fake Jira', async () => {
   assert.equal(pilot.fields.duedate, '2026-12-02');
   assert.match(db.issues[0].fields.summary, /ETA 2026-12-03 09:00 JST/);
   assert.match(db.issues[0].fields.description.text, /ETA: 2026-12-03 09:00 JST/);
-  assert.match(db.issues[0].fields.description.text, /Berth \/ terminal: Tagonoura/);
+  assert.match(db.issues[0].fields.description.text, /Berth \/ terminal: Berth 5/);
+  assert.match(db.issues[0].fields.description.text, /Principal: ACME Lines/);
+  assert.match(db.issues[0].fields.description.text, /Cargo: Containers 300 TEU/);
   assert.equal(db.comments.length, 1);
 });
 
@@ -45,4 +47,21 @@ test('bad input is rejected with a clear message', async () => {
   await assert.rejects(() => createPortCall({ vesselName: 'X', eta: 'soon' }), /not a valid date-time/);
   await assert.rejects(() => createPortCall({ vesselName: '', eta: '2026-12-01 09:00' }), /vesselName is required/);
   await assert.rejects(() => createPortCall({ vesselName: 'X', eta: '2026-12-01 09:00', etd: '2026-11-30 09:00' }), /ETD must be after ETA/);
+});
+
+test('actual times are recorded and shown in the status', async () => {
+  const { recordEvent } = await import('../build-test/bundle.mjs');
+  const res = await recordEvent({ epicKey: 'PORT-1', event: 'all-fast', time: '2026-12-03 10:30' });
+  assert.equal(res.time, '2026-12-03 10:30');
+  await recordEvent({ epicKey: 'PORT-1', event: 'Cargo operations started', time: '2026-12-03 11:00' });
+  const status = await getStatus({ epicKey: 'PORT-1' });
+  assert.deepEqual(status.actualTimes.map((t) => t.event), ['All fast (berthed)', 'Cargo operations started']);
+  await assert.rejects(() => recordEvent({ epicKey: 'PORT-1', event: 'lunch' }), /Unknown event/);
+});
+
+test('only the ETD can be changed', async () => {
+  const upd = await updateEta({ epicKey: 'PORT-1', newEtd: '2026-12-06 09:00' });
+  assert.equal(upd.eta, '2026-12-03 09:00');
+  assert.equal(upd.etd, '2026-12-06 09:00');
+  await assert.rejects(() => updateEta({ epicKey: 'PORT-1' }), /Give a new ETA/);
 });

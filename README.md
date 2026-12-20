@@ -2,7 +2,7 @@
 
 Husbanding checklists for vessel calls, inside Jira. Built for Atlassian Codegeist 2026 (category: Apps for Specialized Industries).
 
-A ship's agent gets an arrival notice: vessel, ETA, ETD, berth. Today the checklist lives in Excel and in someone's head. PortCall Desk turns that notice into one Jira Epic for the vessel and a standard set of husbanding tasks (port entry notification, customs/NACCS, quarantine, immigration, berth, pilot, tugs, line handlers, bunkers, provisions, crew change, waste, departure clearance, final accounts) with due dates computed from ETA and ETD. When the ETA moves, one sentence to the agent moves every open due date.
+A ship's agent gets an arrival notice: vessel, ETA, ETD, berth. Today the checklist lives in Excel and in someone's head. PortCall Desk turns that notice into one Jira Epic for the vessel and a standard set of 36 husbanding tasks (PDA and funds, port entry notification, ship security notification (ISPS), customs/NACCS and cargo manifest, ship's stores declaration, dangerous goods, advance waste notification, harbour master, port dues, quarantine, ballast water, sanitation certificate, immigration, berth, pilot, tugs, line handlers, launch boat, agent attendance and NOR, bunkers, provisions and fresh water, cash to master and mail, crew change, repairs and surveys, waste, outbound manifest, departure clearance, departure report, final accounts) with due dates computed from ETA and ETD. When the ETA moves, one sentence to the agent moves every open due date.
 
 ## What is in it
 - **Rovo agent "Husbanding Coordinator"** with four actions: create port call, update ETA, get status, list port calls. Writes and reads Jira as the signed-in user.

@@ -15,12 +15,23 @@ const head = {
   ],
 };
 
+const EMPTY_FORM = { vesselName: '', eta: '', etd: '', berth: '', projectKey: '', imo: '', principal: '', callSign: '', flag: '', grossTonnage: '', loa: '', lastPort: '', nextPort: '', cargo: '' };
+
+// Optional vessel and call details, shown two to a row under the main fields.
+const DETAIL_ROWS = [
+  [['imo', 'IMO number'], ['principal', 'Principal']],
+  [['callSign', 'Call sign'], ['flag', 'Flag']],
+  [['grossTonnage', 'Gross tonnage'], ['loa', 'LOA (m)']],
+  [['lastPort', 'Last port'], ['nextPort', 'Next port']],
+  [['cargo', 'Cargo'], null],
+];
+
 const App = () => {
   const [calls, setCalls] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
-  const [form, setForm] = useState({ vesselName: '', eta: '', etd: '', berth: '', projectKey: '' });
+  const [form, setForm] = useState(EMPTY_FORM);
 
   const refresh = async () => {
     const res = await invoke('list');
@@ -38,7 +49,7 @@ const App = () => {
     setBusy(false);
     if (res.ok) {
       setResult({ ok: true, text: `Created ${res.data.portCall} for ${res.data.vessel}: ${res.data.tasksCreated} tasks${res.data.tasksFailed ? `, ${res.data.tasksFailed} failed` : ''}.` });
-      setForm({ vesselName: '', eta: '', etd: '', berth: '', projectKey: '' });
+      setForm(EMPTY_FORM);
       refresh();
     } else {
       setResult({ ok: false, text: res.error });
@@ -95,6 +106,17 @@ const App = () => {
               <Textfield id="proj" value={form.projectKey} onChange={set('projectKey')} />
             </Stack>
           </Inline>
+          <Text>Optional details (shown on the port call):</Text>
+          {DETAIL_ROWS.map((row) => (
+            <Inline space="space.200" key={row[0][0]}>
+              {row.filter(Boolean).map(([name, label]) => (
+                <Stack space="space.050" key={name}>
+                  <Label labelFor={name}>{label}</Label>
+                  <Textfield id={name} value={form[name]} onChange={set(name)} />
+                </Stack>
+              ))}
+            </Inline>
+          ))}
           <Inline>
             <Button appearance="primary" isDisabled={busy || !form.vesselName || !form.eta} onClick={create}>
               {busy ? 'Creating...' : 'Create port call'}
