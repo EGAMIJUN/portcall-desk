@@ -21,6 +21,7 @@ modules:
         - update-eta
         - get-port-call-status
         - list-port-calls
+        - record-port-call-event
   action:
     - key: create-port-call
       name: Create port call
@@ -61,6 +62,46 @@ modules:
           required: false
           description: Key of the Jira project to use. If omitted, a project with port in
             its name or the first project is used.
+        principal:
+          title: Principal
+          type: string
+          required: false
+          description: Principal (owner, operator or charterer) the agency works for
+        callSign:
+          title: Call sign
+          type: string
+          required: false
+          description: Radio call sign of the vessel
+        flag:
+          title: Flag
+          type: string
+          required: false
+          description: Flag state of the vessel
+        grossTonnage:
+          title: Gross tonnage
+          type: string
+          required: false
+          description: Gross tonnage of the vessel
+        loa:
+          title: LOA
+          type: string
+          required: false
+          description: Length overall of the vessel in metres
+        lastPort:
+          title: Last port
+          type: string
+          required: false
+          description: Previous port of call
+        nextPort:
+          title: Next port
+          type: string
+          required: false
+          description: Next port of call
+        cargo:
+          title: Cargo
+          type: string
+          required: false
+          description: Cargo to load or discharge, for example type and quantity
         replyLanguage:
           title: Reply language
           type: string
@@ -88,8 +129,8 @@ modules:
         newEta:
           title: New ETA
           type: string
-          required: true
-          description: New ETA in Japan time, formatted YYYY-MM-DD HH:mm
+          required: false
+          description: New ETA in Japan time, formatted YYYY-MM-DD HH:mm. Give newEta, newEtd or both.
         newEtd:
           title: New ETD
           type: string
@@ -140,6 +181,42 @@ modules:
           description: Language of the user's latest message as an ISO code, for example
             en or ja. Detect it from the words the user typed, not from the account locale.
             Always fill this in.
+    - key: record-port-call-event
+      name: Record port call event
+      function: record-event-fn
+      actionVerb: UPDATE
+      description: Record the actual time of a port call event (arrival, anchored, pilot
+        on board, all fast, NOR tendered, free pratique, cargo start or end, departure)
+        so everyone working on the call sees the same timeline.
+      inputs:
+        epicKey:
+          title: Port call key
+          type: string
+          required: false
+          description: Jira key of the port call Epic
+        vesselName:
+          title: Vessel name
+          type: string
+          required: false
+          description: Vessel name, used when the key is not known
+        event:
+          title: Event
+          type: string
+          required: true
+          description: One of eosp (arrived), anchored, pob-in, all-fast, nor, free-pratique,
+            cargo-start, cargo-end, pob-out, departed
+        time:
+          title: Time
+          type: string
+          required: false
+          description: Actual time in Japan time, formatted YYYY-MM-DD HH:mm. Defaults to now.
+        replyLanguage:
+          title: Reply language
+          type: string
+          required: false
+          description: Language of the user's latest message as an ISO code, for example
+            en or ja. Detect it from the words the user typed, not from the account locale.
+            Always fill this in.
   rovo:mcp:
     - key: portcall-mcp
       name: PortCall Desk MCP
@@ -148,6 +225,7 @@ modules:
         - update-eta
         - get-port-call-status
         - list-port-calls
+        - record-port-call-event
   function:
     - key: resolver
       handler: resolver.handler
@@ -157,6 +235,8 @@ modules:
       handler: actions.updateEtaAction
     - key: status-fn
       handler: actions.statusAction
+    - key: record-event-fn
+      handler: actions.recordEventAction
     - key: list-fn
       handler: actions.listAction
 resources:

@@ -1,4 +1,4 @@
-import { createPortCall, updateEta, getStatus, listPortCalls } from './portcall';
+import { createPortCall, updateEta, getStatus, listPortCalls, recordEvent } from './portcall';
 import { withReplyLanguage } from './language';
 
 // Rovo actions return a string or JSON. Errors are returned as data so the agent
@@ -17,3 +17,4 @@ export const createPortCallAction = safe(createPortCall);
 export const updateEtaAction = safe(updateEta);
 export const statusAction = safe(getStatus);
 export const listAction = safe(async () => ({ portCalls: await listPortCalls() }));
+export const recordEventAction = safe(recordEvent);

@@ -1,7 +1,7 @@
 import * as jira from './jira';
 import {
   TEMPLATE, parseWhen, defaultEtd, dueFor, fmtDate, fmtDateTime,
-  epicSummary, taskSummary, taskLabel, templateByLabel, parseEpicSummary,
+  epicSummary, taskSummary, taskLabel, templateByLabel, parseEpicSummary, EVENTS, findEvent,
 } from './schedule';
 
 const DAY = 24 * 3600 * 1000;
@@ -28,13 +28,36 @@ function pickTypes(project) {
   throw new Error('This Jira project needs an Epic and Task issue type (or Task and Sub-task).');
 }
 
-function epicDescription({ vessel, imo, berth, eta, etd }) {
-  return jira.adf([
+// Optional vessel / call details kept on the port call (Epic issue property and description).
+export const DETAIL_FIELDS = [
+  ['principal', 'Principal'],
+  ['callSign', 'Call sign'],
+  ['flag', 'Flag'],
+  ['grossTonnage', 'Gross tonnage'],
+  ['loa', 'LOA'],
+  ['lastPort', 'Last port'],
+  ['nextPort', 'Next port'],
+  ['cargo', 'Cargo'],
+];
+
+function pickDetails(input) {
+  const out = {};
+  for (const [key] of DETAIL_FIELDS) {
+    const v = input[key];
+    if (v !== undefined && v !== null && String(v).trim() !== '') out[key] = String(v).trim();
+  }
+  return out;
+}
+
+function epicDescription({ vessel, imo, berth, eta, etd, details = {} }) {
+  const lines = [
     `Vessel: ${vessel}${imo ? ` (IMO ${imo})` : ''}`,
     `Berth / terminal: ${berth || 'to be confirmed'}`,
     `ETA: ${fmtDateTime(eta)} JST`,
     `ETD: ${fmtDateTime(etd)} JST`,
-  ].join('\n'));
+  ];
+  for (const [key, label] of DETAIL_FIELDS) if (details[key]) lines.push(`${label}: ${details[key]}`);
+  return jira.adf(lines.join('\n'));
 }
 
 function whenOrThrow(value, label) {
@@ -56,7 +79,9 @@ async function createChildren(list) {
   return out;
 }
 
-export async function createPortCall({ vesselName, eta, etd, berth, imo, projectKey }) {
+export async function createPortCall(input) {
+  const { vesselName, eta, etd, berth, imo, projectKey } = input;
+  const details = pickDetails(input);
   if (!vesselName || !String(vesselName).trim()) throw new Error('vesselName is required.');
   const etaDate = whenOrThrow(eta, 'ETA');
   const etdDate = etd ? whenOrThrow(etd, 'ETD') : defaultEtd(etaDate);
@@ -79,11 +104,11 @@ export async function createPortCall({ vesselName, eta, etd, berth, imo, project
     project: { key: project.key },
     issuetype: { id: types.parent.id },
     summary: epicSummary(vessel, etaDate),
-    description: epicDescription({ vessel, imo, berth, eta: etaDate, etd: etdDate }),
+    description: epicDescription({ vessel, imo, berth, eta: etaDate, etd: etdDate, details }),
     labels: ['portcall'],
   });
   await jira.setProperty(epic.key, 'portcall', {
-    vessel, imo: imo || null, berth: berth || null, eta: etaDate.toISOString(), etd: etdDate.toISOString(),
+    vessel, imo: imo || null, berth: berth || null, eta: etaDate.toISOString(), etd: etdDate.toISOString(), details,
   });
 
   const items = TEMPLATE.map((item) => {
@@ -124,6 +149,7 @@ async function childrenOf(epicKey) {
 }
 
 export async function updateEta({ epicKey, vesselName, newEta, newEtd }) {
+  if (!newEta && !newEtd) throw new Error('Give a new ETA, a new ETD, or both.');
   const key = await findEpic({ epicKey, vesselName });
   const prop = await jira.getProperty(key, 'portcall');
   if (!prop) throw new Error(`${key} is not a PortCall Desk port call.`);
@@ -146,8 +172,8 @@ export async function updateEta({ epicKey, vesselName, newEta, newEtd }) {
   }
   // Update in parallel batches (sequential updates of ~20 tasks take 30s+).
   let shifted = 0;
-  for (let i = 0; i < updates.length; i += 8) {
-    const batch = updates.slice(i, i + 8);
+  for (let i = 0; i < updates.length; i += 12) {
+    const batch = updates.slice(i, i + 12);
     const results = await Promise.allSettled(batch.map((u) => jira.updateIssue(u.key, { duedate: u.date })));
     shifted += results.filter((r) => r.status === 'fulfilled').length;
   }
@@ -155,7 +181,7 @@ export async function updateEta({ epicKey, vesselName, newEta, newEtd }) {
   // Keep the Epic title and description in step with the new dates. If a project's screen has no description field, change the title only.
   const summary = epicSummary(prop.vessel, eta);
   try {
-    await jira.updateIssue(key, { summary, description: epicDescription({ vessel: prop.vessel, imo: prop.imo, berth: prop.berth, eta, etd }) });
+    await jira.updateIssue(key, { summary, description: epicDescription({ vessel: prop.vessel, imo: prop.imo, berth: prop.berth, eta, etd, details: prop.details || {} }) });
   } catch (e) {
     await jira.updateIssue(key, { summary });
   }
@@ -190,6 +216,8 @@ export async function getStatus({ epicKey, vesselName }) {
   ]);
   if (epicHits.length === 0) throw new Error(`${key} not found.`);
   const result = summarize(epicHits[0], kids, new Date());
+  const prop = await jira.getProperty(key, 'portcall');
+  result.actualTimes = timeline(prop);
   result.nextTasks = kids
     .filter((t) => t.fields.status?.statusCategory?.key !== 'done')
     .slice(0, 5)
@@ -211,4 +239,24 @@ export async function listPortCalls() {
 export async function listProjectChoices() {
   const projects = await jira.listProjects();
   return projects.map((p) => ({ key: p.key, name: p.name }));
+}
+
+
+function timeline(prop) {
+  const recorded = (prop && prop.events) || {};
+  return EVENTS.filter((e) => recorded[e.id]).map((e) => ({ event: e.en, time: fmtDateTime(new Date(recorded[e.id])) }));
+}
+
+/** Record an actual time (arrival, all fast, cargo start, departure...) on a port call. */
+export async function recordEvent({ epicKey, vesselName, event, time }) {
+  const ev = findEvent(event);
+  if (!ev) throw new Error(`Unknown event "${event}". Use one of: ${EVENTS.map((e) => e.id).join(', ')}.`);
+  const when = time ? whenOrThrow(time, 'Time') : new Date();
+  const key = await findEpic({ epicKey, vesselName });
+  const prop = await jira.getProperty(key, 'portcall');
+  if (!prop) throw new Error(`${key} is not a PortCall Desk port call.`);
+  const events = { ...(prop.events || {}), [ev.id]: when.toISOString() };
+  await jira.setProperty(key, 'portcall', { ...prop, events });
+  await jira.addComment(key, `${ev.en} / ${ev.ja}: ${fmtDateTime(when)} JST`);
+  return { portCall: key, vessel: prop.vessel, event: ev.en, time: fmtDateTime(when), actualTimes: timeline({ events }) };
 }
