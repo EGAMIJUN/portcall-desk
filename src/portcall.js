@@ -198,7 +198,7 @@ export async function getStatus({ epicKey, vesselName }) {
 }
 
 export async function listPortCalls() {
-  const issues = await jira.search('labels = portcall ORDER BY created DESC', ['summary', 'status', 'duedate', 'parent', 'labels'], 100);
+  const issues = await jira.search('labels = portcall ORDER BY created DESC', ['summary', 'status', 'duedate', 'parent', 'labels'], 5000);
   const isTask = (i) => i.fields.labels.some((l) => l.startsWith('pc-'));
   const epics = issues.filter((i) => !isTask(i));
   const tasks = issues.filter(isTask);

@@ -1,4 +1,5 @@
 import api, { route } from '@forge/api';
+import { collectPages } from './paging';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json', Accept: 'application/json' };
 
@@ -64,11 +65,12 @@ export async function getProperty(key, name) {
   return (await parse(res)).value;
 }
 
-export async function search(jql, fields, maxResults = 100) {
-  const data = await parse(await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
-    method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ jql, fields, maxResults }),
-  }));
-  return data.issues || [];
+/** JQL search that follows nextPageToken, so results are not cut off at one page. `limit` caps the total. */
+export async function search(jql, fields, limit = 1000) {
+  return collectPages(async ({ nextPageToken, maxResults }) => parse(await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+    method: 'POST', headers: JSON_HEADERS,
+    body: JSON.stringify({ jql, fields, maxResults, ...(nextPageToken ? { nextPageToken } : {}) }),
+  })), { limit });
 }
 
 export async function addComment(key, text) {
