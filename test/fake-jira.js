@@ -10,7 +10,7 @@ export async function getProject(key) {
 }
 export async function createIssue(fields) {
   const key = `PORT-${++db.n}`;
-  const issue = { key, fields: { ...fields, status: { name: 'To Do', statusCategory: { key: 'new' } }, parent: fields.parent ? { key: fields.parent.key } : undefined } };
+  const issue = { key, fields: { ...fields, created: new Date().toISOString(), status: { name: 'To Do', statusCategory: { key: 'new' } }, parent: fields.parent ? { key: fields.parent.key } : undefined } };
   db.issues.push(issue); return { key };
 }
 export async function createIssues(list) {
