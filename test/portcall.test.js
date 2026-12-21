@@ -37,9 +37,13 @@ test('create, status, list and ETA update against a fake Jira', async () => {
 test('the same vessel and ETA is not created twice', async () => {
   const before = db.issues.length;
   // Right after creation (Rovo running the same action twice) the existing call comes back as the result.
+  // Jira search may not list every new subtask yet; the count must come from what the first call saved.
+  const hidden = db.issues.splice(db.issues.length - 10, 10);
   const again = await createPortCall({ vesselName: 'MV TEST', eta: '2026-12-03 09:00' });
+  db.issues.push(...hidden);
   assert.equal(again.portCall, 'PORT-1');
   assert.equal(again.tasksCreated, TEMPLATE.length);
+  assert.equal(again.tasks.length, TEMPLATE.length);
   assert.match(again.note, /not duplicated/);
   assert.equal(db.issues.length, before);
   // Later on, the same vessel and ETA is a conflict.
