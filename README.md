@@ -11,7 +11,7 @@ A ship's agent gets an arrival notice: vessel, ETA, ETD, berth. Today the checkl
 - The task template and its offsets live in `src/schedule.js`. They are defaults for a Japanese port call, not legal advice.
 
 ## Demo video
-[demo/portcall-desk-demo-v3.mp4](demo/portcall-desk-demo-v3.mp4) (2:21): an arrival notice turned into a port call with 36 tasks, an actual time recorded, the ETD moved in Japanese, the status and dashboard, and the same tools called through the Forge MCP server from an external MCP client.
+[Watch on YouTube](https://youtu.be/5ol3M4pkd6I) (2:26, chapters in the description), or [demo/portcall-desk-demo.mp4](demo/portcall-desk-demo.mp4) in this repo: an arrival notice turned into a port call with 36 tasks, an actual time recorded, the ETD moved in Japanese, the status and dashboard, and the same tools called through the Forge MCP server from an external MCP client.
 
 ## Testing instructions for judges
 1. Install PortCall Desk with the installation link from the Devpost submission, on a Jira Cloud site where Rovo is enabled.
