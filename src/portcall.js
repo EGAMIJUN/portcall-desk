@@ -101,6 +101,10 @@ async function createChildren(list) {
 }
 
 const RECENT_MS = 10 * 60 * 1000;
+const CREATED_PROP = 'portcall-created';
+const RECORD_WAIT_TRIES = 8;
+const RECORD_WAIT_MS = 1000;
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 export async function createPortCall(input) {
   const { vesselName, eta, etd, berth, imo, projectKey } = input;
@@ -124,13 +128,26 @@ export async function createPortCall(input) {
     // few minutes, this is that same request: report it as created instead of as a conflict.
     const age = Date.now() - Date.parse(existing.fields.created || '');
     if (age >= 0 && age < RECENT_MS) {
-      const children = await jira.search(`parent = ${existing.key} ORDER BY created ASC`, ['summary', 'duedate']);
-      return {
+      // Jira search can lag a few seconds behind just-created subtasks, so read the record the first
+      // call saved instead of counting search results. Wait briefly if that call is still running.
+      let record = await jira.getProperty(existing.key, CREATED_PROP);
+      for (let n = 0; !record && n < RECORD_WAIT_TRIES; n += 1) {
+        await sleep(RECORD_WAIT_MS);
+        record = await jira.getProperty(existing.key, CREATED_PROP);
+      }
+      const base = {
         portCall: existing.key, project: existing.key.split('-')[0], vessel,
         eta: fmtDateTime(etaDate), etd: fmtDateTime(etdDate),
-        tasksCreated: children.length, tasksFailed: 0, failed: [],
-        tasks: children.map((c) => ({ key: c.key, task: c.fields.summary, due: c.fields.duedate || null })),
-        note: 'This port call was created moments ago by the same request; it was not duplicated.',
+      };
+      if (record) {
+        return {
+          ...base, tasksCreated: record.tasks.length, tasksFailed: record.failed || 0, failed: [], tasks: record.tasks,
+          note: 'This port call was created moments ago by the same request; it was not duplicated.',
+        };
+      }
+      return {
+        ...base, tasksCreated: null, tasksFailed: 0, failed: [], tasks: [],
+        note: 'This port call was created moments ago by the same request and its tasks are still being added; it was not duplicated. Do not state a task count.',
       };
     }
     throw new Error(`${existing.key} already exists for ${vessel} with ETA ${fmtDateTime(etaDate)} JST. Nothing was created. Use the ETA update to change it.`);
@@ -163,6 +180,7 @@ export async function createPortCall(input) {
   const { issues, errors } = await createChildren(items.map(({ _meta, ...fields }) => fields));
   const created = issues.map((i, n) => ({ key: i.key, task: items[n]._meta.en, due: items[n]._meta.due }));
   const failed = errors.map((e) => ({ error: JSON.stringify(e).slice(0, 200) }));
+  await jira.setProperty(epic.key, CREATED_PROP, { tasks: created, failed: failed.length });
   return {
     portCall: epic.key, project: project.key, vessel,
     eta: fmtDateTime(etaDate), etd: fmtDateTime(etdDate),
