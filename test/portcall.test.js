@@ -68,6 +68,12 @@ test('actual times are recorded and shown in the status', async () => {
   await recordEvent({ epicKey: 'PORT-1', event: 'Cargo operations started', time: '2026-12-03 11:00' });
   const status = await getStatus({ epicKey: 'PORT-1' });
   assert.deepEqual(status.actualTimes.map((t) => t.event), ['All fast (berthed)', 'Cargo operations started']);
+  // Next tasks are the earliest open deadlines, whatever order Jira lists the subtasks in.
+  const dues = status.nextTasks.map((t) => t.due);
+  assert.equal(dues.length, 5);
+  assert.deepEqual(dues, [...dues].sort());
+  const open = db.issues.filter((i) => i.fields.parent?.key === 'PORT-1' && i.fields.status?.statusCategory?.key !== 'done');
+  assert.equal(dues[0], open.map((i) => i.fields.duedate).sort()[0]);
   await assert.rejects(() => recordEvent({ epicKey: 'PORT-1', event: 'lunch' }), /Unknown event/);
 });
 
