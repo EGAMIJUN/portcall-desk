@@ -274,6 +274,7 @@ export async function getStatus({ epicKey, vesselName }) {
   result.actualTimes = timeline(prop);
   result.nextTasks = kids
     .filter((t) => t.fields.status?.statusCategory?.key !== 'done')
+    .sort((a, b) => String(a.fields.duedate || '9999').localeCompare(String(b.fields.duedate || '9999')))
     .slice(0, 5)
     .map((t) => ({ key: t.key, summary: t.fields.summary, due: t.fields.duedate || null }));
   return result;
